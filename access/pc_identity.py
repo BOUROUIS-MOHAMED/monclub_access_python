@@ -654,6 +654,24 @@ def _bounded_platform_text(value: Any) -> str | None:
     return text[:_PLATFORM_FIELD_MAX] if text else None
 
 
+def _machine_architecture() -> str:
+    import platform
+
+    machine = platform.machine()
+    if machine or os.name != "nt":
+        return machine
+
+    # A service or sandbox can strip PROCESSOR_ARCHITECTURE and PROCESSOR_ARCHITEW6432.
+    # Read the machine-level value; this Python process may be 32-bit on a 64-bit OS.
+    import winreg
+
+    with winreg.OpenKey(
+        winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
+    ) as environment:
+        value, _ = winreg.QueryValueEx(environment, "PROCESSOR_ARCHITECTURE")
+    return value if isinstance(value, str) else ""
+
+
 def _read_platform() -> dict[str, Any]:
     """The Windows this PC runs and the bitness of this Python, each field read on its own:
     one that raises or is empty is left out, the others still go.
@@ -669,7 +687,7 @@ def _read_platform() -> dict[str, Any]:
 
     report: dict[str, Any] = {}
     for key, reader in (
-        ("osArch", platform.machine),
+        ("osArch", _machine_architecture),
         ("osVersion", platform.version),
         ("osRelease", platform.release),
     ):

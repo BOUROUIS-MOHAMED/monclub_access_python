@@ -598,6 +598,18 @@ def test_heartbeat_platform_is_this_pcs_real_windows_and_python(monkeypatch) -> 
     assert all(len(report[key]) <= 32 for key in ("osArch", "osVersion", "osRelease"))
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows machine environment")
+def test_heartbeat_architecture_without_process_environment(monkeypatch) -> None:
+    from contextlib import nullcontext
+    import platform
+    import winreg
+
+    monkeypatch.setattr(platform, "machine", lambda: "")
+    monkeypatch.setattr(winreg, "OpenKey", lambda root, path: nullcontext("environment"))
+    monkeypatch.setattr(winreg, "QueryValueEx", lambda key, name: ("AMD64", winreg.REG_SZ))
+    assert _identity_module()._read_platform()["osArch"] == "AMD64"
+
+
 def test_heartbeat_platform_is_read_once_and_cached(monkeypatch) -> None:
     identity = _identity_module()
     monkeypatch.setattr(identity, "_platform_cache", None)
