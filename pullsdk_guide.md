@@ -5,7 +5,7 @@ Reference for the **PullSDK** half of MonClub Access. Companion files:
 [`zkemkeeper_guide.md`](zkemkeeper_guide.md) (the other SDK). The three are meant to
 agree; if they disagree, one of them is wrong and must be fixed, not worked around.
 
-`README.md` is stale and describes a tool that no longer exists. Ignore it.
+For desktop setup and local checks, see the [repository README](README.md).
 
 ---
 

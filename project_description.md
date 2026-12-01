@@ -1,6 +1,20 @@
-# MonClub Access - Project Description
+# MonClub desktop architecture
 
-**Last Updated:** 2026-03-15
+Access and TV run as separate Windows applications. Start with the [setup and verification commands](README.md). Use the following source map to trace a running component.
+
+| Area | Responsibility | Source |
+| --- | --- | --- |
+| Access process | Startup guards, storage checks, Python event loop, local API, sync and desktop shell startup | [entry](access/main.py), [bootstrap](access/bootstrap.py), [runtime](access/runtime.py), [application loop](app/ui/app.py) |
+| TV process | Screen bindings, monitor inventory, snapshot cache and player windows | [bootstrap](tv/bootstrap.py), [runtime](tv/runtime.py), [player UI](tauri-ui/src/tv/) |
+| Local HTTP APIs | Python standard-library HTTP server, component route selection, REST and server-sent event handlers for the desktop UI | [server](app/api/local_access_api_v2.py), [Access routes](access/local_api_routes.py), [TV routes](tv/local_api_routes.py), [UI client](tauri-ui/src/api/client.ts) |
+| Device control and attendance | Per-device mode selection, roster sync, realtime decisions, entry history, and SDK selection | [developer guide](guide_for_agents_and_dev.md), [driver factory](app/sdk/device_driver.py), [device sync](app/core/device_sync.py), [agent engine](app/core/realtime_agent.py), [ULTRA engine](app/core/ultra_engine.py) |
+| Storage and remote sync | Separate Access/TV SQLite files and settings. Access keeps a local member cache, queues offline actions, and coordinates remote commands and device leases | [Access storage](access/storage.py), [TV storage](tv/storage.py), [Access database](app/core/db.py), [offline actions](app/core/offline_actions.py), [v2 runtime](app/core/v2/runtime.py) |
+| Staff interface | Device and sync status, enrollment, member records, entry popups, desk notifications and updates | [Access pages](tauri-ui/src/pages/), [native shell](tauri-ui/src-tauri/) |
+| Delivery | Component-specific Tauri shell, PyInstaller bundle, Inno Setup installer, update manifest verification, and recovery | [component metadata](packaging/desktop_components.ps1), [release build](build_release.ps1), [updater](shared/update_runtime.py), [installer](installer/) |
+
+## Historical description from March 2026
+
+The sections below preserve the March design and workflows. For current dependencies, entry points, data locations and API routes, use the source map above.
 
 ---
 

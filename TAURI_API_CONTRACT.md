@@ -1,4 +1,6 @@
-# MonClub Access — Tauri UI Localhost API Contract (Revised)
+# Historical Tauri localhost API proposal (March 2026)
+
+This document records the initial v1 proposal. The current desktop clients use v2 routes. For the implemented endpoint names, methods and response handling, see the [HTTP server](app/api/local_access_api_v2.py), [Access routes](access/local_api_routes.py), [TV routes](tv/local_api_routes.py) and [Access UI client](tauri-ui/src/api/client.ts).
 
 **Generated:** 2026-03-03  
 **Audience:** Backend/core developer implementing `LocalAccessApiServer` + Tauri/React UI developer  

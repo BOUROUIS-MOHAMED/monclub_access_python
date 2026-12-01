@@ -1,41 +1,44 @@
-> ⚠️ **This README is stale.** It describes the original single-purpose Tkinter tool
-> (PullSDK + ZK9500 only) and predates access modes, the device-driver abstraction,
-> the second SDK family (zkemkeeper / MB2000), the local API, and the Tauri UI.
->
-> **For the current system, read [`guide_for_agents_and_dev.md`](guide_for_agents_and_dev.md).**
-> The sections below are kept only for the historical PullSDK/ZK9500 setup notes.
+# MonClub Access and TV for Windows
 
-# ZK Turnstile Manager (PullSDK + ZK9500)
+This repository builds two desktop applications. Access connects a gym's ZKTeco devices to MonClub and gives staff a local interface for enrollment, member lookup, entry history, synchronization and device status. TV binds host monitors to screens and plays locally cached content. Each application runs a Python process and uses a Tauri 2 desktop shell with a React interface.
 
-This is a Windows desktop app (Tkinter) that:
-- Loads ZKTeco PullSDK (plcommpro.dll) to connect to controllers (C3/C4/inBio family).
-- Browses device tables: user, userauthorize, timezone, holiday, transaction, templatev10, etc.
-- Adds/updates users with CardNo and userauthorize.
-- Enrolls fingerprints from ZK9500 (ZKFinger SDK) and stores templates locally in SQLite.
-- Pushes fingerprint templates to controller via template table (templatev10).
+| Application | Start from the repository root | Default local API | Storage under the data root |
+| --- | --- | --- | --- |
+| Access | `run_access_app.bat` or `python -m access.main` | `127.0.0.1:8788` | `access/access.db`, `access/config.json` |
+| TV | `run_tv_app.bat` or `python -m tv.main` | `127.0.0.1:8789` | `tv/tv.db`, `tv/config.json` |
 
-## Important constraints
-1) If your plcommpro.dll is 32-bit, you MUST run this app with 32-bit Python.
-2) Fingerprint template pushing requires that:
-   - your panel supports the template table (templatev10 for "fingerprint 10.0")
-   - the template encoding matches what the panel expects (often base64-like text, but verify by reading back an enrolled template first).
+`run_app.bat` also starts Access. The Windows data root defaults to `%PROGRAMDATA%\MonClub Access`, with a fallback under `%LOCALAPPDATA%`. Set `MONCLUB_ACCESS_DATA_ROOT` before starting Python to select a separate development or test directory. See [storage paths](app/core/utils.py) and [component defaults](shared/component_identity.py).
 
-## Setup (recommended)
-1) Install Python 3.14 (32-bit, "Windows installer (32-bit)" on python.org). The release build
-   (`build_release.ps1`) creates `.venv` with `py -3.14-32` and refuses any other version.
-   Python 3.14 runs on Windows 10 and newer only.
-2) Put plcommpro.dll (and required PullSDK DLL dependencies) in a known folder.
-3) Put ZKFinger SDK DLL (often zkfp.dll) in a known folder.
-4) Open PowerShell or cmd.exe in this folder and run:
-   - py -3.14-32 -m venv .venv
-   - PowerShell: `.\.venv\Scripts\Activate.ps1`
-   - cmd.exe: `.venv\Scripts\activate.bat`
-   - Runtime only: `pip install -r requirements.txt`
-   - Development/testing (instead of the runtime-only command): `pip install -r requirements-dev.txt`
-5) Run:
-   - run_app.bat
+## Development setup
 
-## Notes
-- This project logs everything to: data/logs/app.log
-- Config is saved in: data/config.json
-- Local DB is saved in: data/app.db
+The release script requires Python 3.14. Access requires a 32-bit interpreter for its native SDKs. TV packaging uses Python 3.14 and has no 32-bit requirement. To prepare the Access development environment in PowerShell, run these commands at the repository root.
+
+```powershell
+py -3.14-32 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+Set-Location tauri-ui
+npm ci
+Set-Location ..
+```
+
+For a source checkout that needs a built desktop shell, run `.\build_tauri_shell.ps1 -Component access` or `-Component tv`. This step uses the Rust/Tauri and Windows native build toolchain. The Vite frontend can also be started from `tauri-ui` with `npm run dev`.
+
+## Local checks
+
+From the repository root, the following PowerShell commands run the application tests with a disposable data directory, check SQL parameter counts, and verify the frontend.
+
+```powershell
+$env:MONCLUB_ACCESS_DATA_ROOT = Join-Path $env:TEMP ("monclub-test-" + [guid]::NewGuid())
+.\.venv\Scripts\python.exe -m pytest tests/ -q --ignore=tests/_pydeps --ignore-glob='**/pytest_tmp_*' --ignore-glob='**/.tmp_pytest*' -p no:cacheprovider
+.\.venv\Scripts\python.exe tools/check_sql_arity.py
+Set-Location tauri-ui
+npm test
+npm run typecheck
+```
+
+## Where to read next
+
+- [Architecture and source map](project_description.md) locates the Python runtimes, HTTP handlers, desktop UI and packaging.
+- [Access developer guide](guide_for_agents_and_dev.md) documents DEVICE, AGENT and ULTRA modes, protocol routing, offline behavior, device ownership, and the software updater. It identifies behavior confirmed in tests and on hardware.
+- [PullSDK guide](pullsdk_guide.md) covers controller tables and the panel driver. [zkemkeeper guide](zkemkeeper_guide.md) covers the COM driver for standalone terminals. ZK9500 enrollment uses the separate [ZKFinger wrapper](app/sdk/zkfinger.py).
+- [Watchdog documentation](packaging/watchdog/README.md) covers the Windows Access watchdog.

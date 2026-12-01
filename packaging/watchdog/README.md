@@ -1,17 +1,10 @@
 # MonClub Access watchdog
 
-Nothing in the product restarts `MonClubAccess.exe` when it dies. There is no
-service, no scheduled task and no supervisor, and the installer has never had an
-autostart entry at all.
-
-That matters because `MonClubAccess.exe` is the Python process serving the local
-HTTP API on `127.0.0.1`, and it is the **parent** of the Tauri UI shell
-(`monclub-access-ui.exe`) — which **survives** it. So when it dies the gym is left
-looking at a window that still seems alive, whose pages fail with
-`TypeError: Failed to fetch`; door shortcuts stop working and no fingerprint can
-be enrolled, until a human notices and restarts the app.
-
-These scripts are that missing piece.
+The Access installer registers a per-user Windows scheduled task to check whether
+`MonClubAccess.exe` is running. The task runs every two minutes by default.
+When the Python process exits, its Tauri shell can stay visible while member lookup,
+door shortcuts and enrollment lose their local API connection. An enabled watchdog
+can restart the process after checking the installer, update journal and pause state.
 
 | File | Purpose |
 |---|---|
