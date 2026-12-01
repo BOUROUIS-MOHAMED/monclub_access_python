@@ -28,9 +28,8 @@ SETTINGS = {
     "rfid_enabled": True,
 }
 
-# A real credential secret (gym_access_secrets_cache.json id=5). The specific
-# secret value is irrelevant to the mechanism; only the algorithm + timing matter.
-SECRET_HEX = "0305dd6b17c8be4f4df4952a7b1ae3e4b9522373"
+# Fixed synthetic fixture keeps the timing experiment reproducible.
+SECRET_HEX = b"monclub-skew-fixture".hex()
 CRED = [{
     "id": "5", "accountId": "85", "enabled": True,
     "secretHex": SECRET_HEX, "grantedActiveMembershipIds": [16],

@@ -423,6 +423,28 @@ function global:Set-RootTask([bool] $Enabled) {
     [void] $global:Tasks.Add((New-FakeTask '\' $(if ($Enabled) { 'Ready' } else { 'Disabled' }) $Enabled))
 }
 
+# These constructors use CIM even before registration. The harness checks the
+# values passed to registration using the same defaults/properties the script uses.
+function global:New-ScheduledTaskAction {
+    param([string] $Execute, [string] $Argument)
+    [pscustomobject]@{ Execute = $Execute; Arguments = $Argument }
+}
+function global:New-ScheduledTaskTrigger {
+    param([switch] $AtLogOn, [string] $User, [switch] $Once, [datetime] $At, [timespan] $RepetitionInterval)
+    [pscustomobject]@{ Repetition = [pscustomobject]@{ Interval = $RepetitionInterval } }
+}
+function global:New-ScheduledTaskSettingsSet {
+    param([switch] $AllowStartIfOnBatteries, [switch] $DontStopIfGoingOnBatteries,
+          [switch] $StartWhenAvailable, [string] $MultipleInstances, [timespan] $ExecutionTimeLimit)
+    [pscustomobject]@{
+        Enabled = $true; Priority = 7; Hidden = $false
+        DisallowStartIfOnBatteries = -not $AllowStartIfOnBatteries; RunOnlyIfNetworkAvailable = $false
+    }
+}
+function global:New-ScheduledTaskPrincipal {
+    param([string] $UserId, [string] $LogonType, [string] $RunLevel)
+    [pscustomobject]@{ UserId = $UserId; LogonType = $LogonType; RunLevel = $RunLevel }
+}
 function global:Get-ScheduledTask {
     param([string] $TaskName, [string] $TaskPath, $ErrorAction)
     if ($TaskName -ne $global:Expected) { throw "stub: unexpected task name '$TaskName'" }
@@ -498,7 +520,8 @@ function global:Set-ScheduledTask {
 
 $stubs = 'Get-ScheduledTask', 'Export-ScheduledTask', 'Unregister-ScheduledTask',
          'Register-ScheduledTask', 'Disable-ScheduledTask', 'Enable-ScheduledTask',
-         'Set-ScheduledTask'
+         'Set-ScheduledTask', 'New-ScheduledTaskAction', 'New-ScheduledTaskTrigger',
+         'New-ScheduledTaskSettingsSet', 'New-ScheduledTaskPrincipal'
 foreach ($name in $stubs) {
     $cmd = Get-Command $name
     if ($cmd.CommandType -ne 'Function' -or $cmd.ModuleName) {

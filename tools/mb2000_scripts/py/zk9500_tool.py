@@ -6,7 +6,7 @@ zk9500_tool.py - ZK9500 desk-reader DIAGNOSE + ENROLL, in Python.
 Why Python (and not only the .ps1 pack): this mirrors MonClub Access's own
 fingerprint code path (app/sdk/zkfinger.py - same ctypes signatures), so whatever
 we prove here ports 1:1 into the product. It is self-contained: it loads the x86
-ZKFinger runtime bundled in the pack's ..\sdk\ folder, so it does NOT depend on
+ZKFinger runtime bundled in the pack's ../sdk/ folder, so it does NOT depend on
 whatever ZKFinger SDK may or may not be installed on the PC.
 
 It is deliberately step-by-step: every call prints its result and the SDK's own
