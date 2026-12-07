@@ -3,12 +3,24 @@ from __future__ import annotations
 import datetime as dt
 import logging
 
+import pytest
+
 from app.core.logger import (
     HalfDaySizeRotatingFileHandler,
     active_log_name_for,
+    set_log_header_provider,
     window_bounds_for_hour,
     window_label_for,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_log_header():
+    # app/ui/app.py sets a process-wide log header provider; a test that built the UI earlier on the same
+    # worker would make every file here start with an « === … === » header line and break the exact-text checks.
+    set_log_header_provider(None)
+    yield
+    set_log_header_provider(None)
 
 
 def _record(message: str) -> logging.LogRecord:
