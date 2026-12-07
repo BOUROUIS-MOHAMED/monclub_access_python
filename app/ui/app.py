@@ -200,6 +200,25 @@ def _parse_dt_any(s: str) -> datetime | None:
     return None
 
 
+def _contract_end_exclusive(s: Any) -> datetime | None:
+    """The moment the contract stops, for a ``contractEndDate`` sent by the backend.
+
+    The backend sends ``LocalDate.toString()`` (``YYYY-MM-DD``) and treats that day as paid in full
+    (``JwtAuthenticationFilter``: refused only once ``today`` is AFTER the date). A date-only value therefore
+    ends at 00:00 of the NEXT day. Parsing it as 00:00 of the same day restricted the PC for the whole last
+    paid day. A value that already carries a time is used as sent.
+    """
+    if s is None:
+        return None
+    raw = str(s).strip()
+    end = _parse_dt_any(raw)
+    if end is None:
+        return None
+    if len(raw) == 10 and raw[4] == "-" and raw[7] == "-":
+        return end + timedelta(days=1)
+    return end
+
+
 def _shadow_am_id(u: Any) -> int | None:
     """activeMembershipId of an incoming sync user as an int, parsed exactly like
     db.upsert_member_shadow / db.diff_member_shadow do (None when absent or
@@ -4255,8 +4274,8 @@ class MainApp:
             reasons.append("Contract inactive (status=false from backend).")
 
         if contract_end_date:
-            end_dt = _parse_dt_any(str(contract_end_date))
-            if end_dt and end_dt < datetime.now():
+            end_dt = _contract_end_exclusive(contract_end_date)
+            if end_dt and datetime.now() >= end_dt:
                 reasons.append(f"Contract expired (contractEndDate={contract_end_date}).")
         elif contract_meta is None:
             self.logger.warning("No sync cache yet (contract checks cannot be evaluated offline).")
@@ -4295,7 +4314,7 @@ class MainApp:
         else:
             contract_end_date = contract_meta.get("contractEndDate")
 
-        end_dt = _parse_dt_any(str(contract_end_date or ""))
+        end_dt = _contract_end_exclusive(contract_end_date or "")
         if end_dt is not None:
             remaining = end_dt - datetime.now()
             days_remaining = remaining.days
